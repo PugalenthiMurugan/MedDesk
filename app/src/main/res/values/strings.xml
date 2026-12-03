@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">MedDesk</string>
+    <string name="widget_description">Quick view of today\'s due and overdue tasks with 1-tap completion and quick-add.</string>
+</resources>

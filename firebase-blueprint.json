@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "CloudTask": {
+      "title": "CloudTask",
+      "description": "Operational or personal diary task synced per authenticated user",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string" },
+        "ticketId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "ownership": { "type": "string", "enum": ["MY_TASK", "ASSIGNED"] },
+        "department": { "type": "string" },
+        "priority": { "type": "string", "enum": ["URGENT", "HIGH", "NORMAL", "LOW"] },
+        "status": { "type": "string", "enum": ["TO_DO", "IN_PROGRESS", "PENDING", "DONE"] },
+        "dueAtMillis": { "type": ["integer", "null"] },
+        "assigneeName": { "type": "string" },
+        "assigneePhone": { "type": "string" },
+        "assigneeEmail": { "type": "string" },
+        "contactSyncKey": { "type": "string" },
+        "reminderEnabled": { "type": "boolean" },
+        "recurrence": { "type": "string", "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY"] },
+        "photoPaths": { "type": "string" },
+        "workspace": { "type": "string", "enum": ["HOSPITAL", "PERSONAL"] },
+        "createdAtMillis": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "completedAtMillis": { "type": ["integer", "null"] },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "syncKey", "ticketId", "title", "notes", "ownership", "department",
+        "priority", "status", "assigneeName", "assigneePhone", "assigneeEmail",
+        "contactSyncKey", "reminderEnabled", "recurrence", "photoPaths",
+        "workspace", "createdAtMillis", "updatedAtMillis", "deleted",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CloudFollowUpNote": {
+      "title": "CloudFollowUpNote",
+      "description": "Timestamped follow-up log entry attached to a synced task",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string" },
+        "taskSyncKey": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncKey", "taskSyncKey", "note", "createdAtMillis", "updatedAtMillis", "deleted", "createdAt", "updatedAt"]
+    },
+    "CloudSubtask": {
+      "title": "CloudSubtask",
+      "description": "Checklist subtask attached to a synced task",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string" },
+        "taskSyncKey": { "type": "string" },
+        "title": { "type": "string" },
+        "isCompleted": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncKey", "taskSyncKey", "title", "isCompleted", "sortOrder", "updatedAtMillis", "deleted", "createdAt", "updatedAt"]
+    },
+    "CloudContact": {
+      "title": "CloudContact",
+      "description": "Directory contact synced per authenticated user",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string" },
+        "name": { "type": "string" },
+        "roleOrDepartment": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "workspace": { "type": "string", "enum": ["HOSPITAL", "PERSONAL"] },
+        "createdAtMillis": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncKey", "name", "roleOrDepartment", "phone", "email", "workspace", "createdAtMillis", "updatedAtMillis", "deleted", "createdAt", "updatedAt"]
+    },
+    "CloudDepartment": {
+      "title": "CloudDepartment",
+      "description": "Department or Personal category synced per authenticated user",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string" },
+        "name": { "type": "string" },
+        "isDefault": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "workspace": { "type": "string", "enum": ["HOSPITAL", "PERSONAL"] },
+        "updatedAtMillis": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncKey", "name", "isDefault", "sortOrder", "workspace", "updatedAtMillis", "deleted", "createdAt", "updatedAt"]
+    },
+    "CloudQuickNote": {
+      "title": "CloudQuickNote",
+      "description": "Scratchpad quick note synced per authenticated user",
+      "type": "object",
+      "properties": {
+        "syncKey": { "type": "string" },
+        "workspace": { "type": "string", "enum": ["HOSPITAL", "PERSONAL"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "createdAtMillis": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncKey", "workspace", "title", "content", "isPinned", "createdAtMillis", "updatedAtMillis", "deleted", "createdAt", "updatedAt"]
+    },
+    "CloudProfileSettings": {
+      "title": "CloudProfileSettings",
+      "description": "User profile and workspace settings synced per authenticated user",
+      "type": "object",
+      "properties": {
+        "userFullName": { "type": "string" },
+        "userDesignation": { "type": "string" },
+        "userOrganization": { "type": "string" },
+        "userPhone": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "personalWorkspaceName": { "type": "string" },
+        "hospitalTicketCounter": { "type": "integer" },
+        "personalTicketCounter": { "type": "integer" },
+        "preReminderMinutes": { "type": "integer" },
+        "defaultCountryCode": { "type": "string" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userFullName", "userDesignation", "userOrganization", "userPhone", "userEmail",
+        "personalWorkspaceName", "hospitalTicketCounter", "personalTicketCounter",
+        "preReminderMinutes", "defaultCountryCode", "updatedAtMillis", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{userId}/tasks/{taskDocId}": {
+      "schema": { "$ref": "#/entities/CloudTask" },
+      "description": "User-owned tasks collection"
+    },
+    "users/{userId}/followUpNotes/{noteDocId}": {
+      "schema": { "$ref": "#/entities/CloudFollowUpNote" },
+      "description": "User-owned follow-up notes collection"
+    },
+    "users/{userId}/subtasks/{subtaskDocId}": {
+      "schema": { "$ref": "#/entities/CloudSubtask" },
+      "description": "User-owned subtasks collection"
+    },
+    "users/{userId}/contacts/{contactDocId}": {
+      "schema": { "$ref": "#/entities/CloudContact" },
+      "description": "User-owned directory contacts collection"
+    },
+    "users/{userId}/departments/{deptDocId}": {
+      "schema": { "$ref": "#/entities/CloudDepartment" },
+      "description": "User-owned departments and categories collection"
+    },
+    "users/{userId}/quickNotes/{quickNoteDocId}": {
+      "schema": { "$ref": "#/entities/CloudQuickNote" },
+      "description": "User-owned scratchpad quick notes collection"
+    },
+    "users/{userId}/meta/{metaDocId}": {
+      "schema": { "$ref": "#/entities/CloudProfileSettings" },
+      "description": "User-owned profile and workspace preferences document"
+    }
+  }
+}

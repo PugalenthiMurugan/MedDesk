@@ -1,0 +1,6 @@
+{
+  "name": "MedDesk",
+  "description": "Offline hospital administration diary for operational tasks, follow-up logs, reminders, and staff/vendor directory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

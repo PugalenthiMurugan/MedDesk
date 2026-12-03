@@ -1,0 +1,266 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalInt(val) {
+      return val == null || val is int;
+    }
+
+    function isValidWorkspace(ws) {
+      return ws in ['HOSPITAL', 'PERSONAL'];
+    }
+
+    function isValidOwnership(own) {
+      return own in ['MY_TASK', 'ASSIGNED'];
+    }
+
+    function isValidPriority(prio) {
+      return prio in ['URGENT', 'HIGH', 'NORMAL', 'LOW'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['TO_DO', 'IN_PROGRESS', 'PENDING', 'DONE'];
+    }
+
+    function isValidRecurrence(rec) {
+      return rec in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY'];
+    }
+
+    function hasValidCreateTimestamps(data) {
+      return data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function hasValidUpdateTimestamps(data, existing) {
+      return data.createdAt == existing.createdAt &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'syncKey', 'ticketId', 'title', 'notes', 'ownership', 'department',
+          'priority', 'status', 'dueAtMillis', 'assigneeName', 'assigneePhone',
+          'assigneeEmail', 'contactSyncKey', 'reminderEnabled', 'recurrence',
+          'photoPaths', 'workspace', 'createdAtMillis', 'updatedAtMillis',
+          'completedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncKey', 'ticketId', 'title', 'notes', 'ownership', 'department',
+          'priority', 'status', 'dueAtMillis', 'assigneeName', 'assigneePhone',
+          'assigneeEmail', 'contactSyncKey', 'reminderEnabled', 'recurrence',
+          'photoPaths', 'workspace', 'createdAtMillis', 'updatedAtMillis',
+          'completedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.syncKey, 1, 140) &&
+        isBoundedString(data.ticketId, 1, 40) &&
+        isBoundedString(data.title, 1, 500) &&
+        isBoundedString(data.notes, 0, 10000) &&
+        isValidOwnership(data.ownership) &&
+        isBoundedString(data.department, 1, 100) &&
+        isValidPriority(data.priority) &&
+        isValidStatus(data.status) &&
+        isOptionalInt(data.dueAtMillis) &&
+        isBoundedString(data.assigneeName, 0, 200) &&
+        isBoundedString(data.assigneePhone, 0, 60) &&
+        isBoundedString(data.assigneeEmail, 0, 200) &&
+        isBoundedString(data.contactSyncKey, 0, 140) &&
+        data.reminderEnabled is bool &&
+        isValidRecurrence(data.recurrence) &&
+        isBoundedString(data.photoPaths, 0, 10000) &&
+        isValidWorkspace(data.workspace) &&
+        data.createdAtMillis is int &&
+        data.updatedAtMillis is int &&
+        isOptionalInt(data.completedAtMillis) &&
+        data.deleted is bool;
+    }
+
+    function isValidFollowUpNote(data) {
+      return data.keys().hasAll([
+          'syncKey', 'taskSyncKey', 'note', 'createdAtMillis',
+          'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncKey', 'taskSyncKey', 'note', 'createdAtMillis',
+          'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.syncKey, 1, 140) &&
+        isBoundedString(data.taskSyncKey, 1, 140) &&
+        isBoundedString(data.note, 1, 10000) &&
+        data.createdAtMillis is int &&
+        data.updatedAtMillis is int &&
+        data.deleted is bool;
+    }
+
+    function isValidSubtask(data) {
+      return data.keys().hasAll([
+          'syncKey', 'taskSyncKey', 'title', 'isCompleted',
+          'sortOrder', 'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncKey', 'taskSyncKey', 'title', 'isCompleted',
+          'sortOrder', 'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.syncKey, 1, 140) &&
+        isBoundedString(data.taskSyncKey, 1, 140) &&
+        isBoundedString(data.title, 1, 500) &&
+        data.isCompleted is bool &&
+        data.sortOrder is int &&
+        data.updatedAtMillis is int &&
+        data.deleted is bool;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll([
+          'syncKey', 'name', 'roleOrDepartment', 'phone', 'email',
+          'workspace', 'createdAtMillis', 'updatedAtMillis', 'deleted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncKey', 'name', 'roleOrDepartment', 'phone', 'email',
+          'workspace', 'createdAtMillis', 'updatedAtMillis', 'deleted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.syncKey, 1, 140) &&
+        isBoundedString(data.name, 1, 200) &&
+        isBoundedString(data.roleOrDepartment, 0, 200) &&
+        isBoundedString(data.phone, 0, 60) &&
+        isBoundedString(data.email, 0, 200) &&
+        isValidWorkspace(data.workspace) &&
+        data.createdAtMillis is int &&
+        data.updatedAtMillis is int &&
+        data.deleted is bool;
+    }
+
+    function isValidDepartment(data) {
+      return data.keys().hasAll([
+          'syncKey', 'name', 'isDefault', 'sortOrder',
+          'workspace', 'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncKey', 'name', 'isDefault', 'sortOrder',
+          'workspace', 'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.syncKey, 1, 140) &&
+        isBoundedString(data.name, 1, 100) &&
+        data.isDefault is bool &&
+        data.sortOrder is int &&
+        isValidWorkspace(data.workspace) &&
+        data.updatedAtMillis is int &&
+        data.deleted is bool;
+    }
+
+    function isValidQuickNote(data) {
+      return data.keys().hasAll([
+          'syncKey', 'workspace', 'title', 'content', 'isPinned',
+          'createdAtMillis', 'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncKey', 'workspace', 'title', 'content', 'isPinned',
+          'createdAtMillis', 'updatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.syncKey, 1, 140) &&
+        isValidWorkspace(data.workspace) &&
+        isBoundedString(data.title, 0, 500) &&
+        isBoundedString(data.content, 0, 20000) &&
+        data.isPinned is bool &&
+        data.createdAtMillis is int &&
+        data.updatedAtMillis is int &&
+        data.deleted is bool;
+    }
+
+    function isValidProfileSettings(data) {
+      return data.keys().hasAll([
+          'userFullName', 'userDesignation', 'userOrganization', 'userPhone',
+          'userEmail', 'personalWorkspaceName', 'hospitalTicketCounter',
+          'personalTicketCounter', 'preReminderMinutes', 'defaultCountryCode',
+          'updatedAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userFullName', 'userDesignation', 'userOrganization', 'userPhone',
+          'userEmail', 'personalWorkspaceName', 'hospitalTicketCounter',
+          'personalTicketCounter', 'preReminderMinutes', 'defaultCountryCode',
+          'updatedAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        isBoundedString(data.userFullName, 0, 200) &&
+        isBoundedString(data.userDesignation, 0, 200) &&
+        isBoundedString(data.userOrganization, 0, 200) &&
+        isBoundedString(data.userPhone, 0, 60) &&
+        isBoundedString(data.userEmail, 0, 200) &&
+        isBoundedString(data.personalWorkspaceName, 1, 80) &&
+        data.hospitalTicketCounter is int && data.hospitalTicketCounter >= 100 &&
+        data.personalTicketCounter is int && data.personalTicketCounter >= 100 &&
+        data.preReminderMinutes is int && data.preReminderMinutes >= 0 &&
+        isBoundedString(data.defaultCountryCode, 1, 10) &&
+        data.updatedAtMillis is int;
+    }
+
+    match /users/{userId}/tasks/{taskDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidTask(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && isValidTask(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/followUpNotes/{noteDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidFollowUpNote(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && isValidFollowUpNote(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/subtasks/{subtaskDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidSubtask(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && isValidSubtask(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/contacts/{contactDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidContact(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && isValidContact(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/departments/{deptDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidDepartment(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && isValidDepartment(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/quickNotes/{quickNoteDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidQuickNote(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && isValidQuickNote(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/meta/{metaDocId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && metaDocId == 'profile_settings' && isValidProfileSettings(request.resource.data) && hasValidCreateTimestamps(request.resource.data);
+      allow update: if isOwner(userId) && metaDocId == 'profile_settings' && isValidProfileSettings(request.resource.data) && hasValidUpdateTimestamps(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny for everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
