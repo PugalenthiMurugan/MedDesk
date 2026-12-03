@@ -8,7 +8,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -52,9 +51,16 @@ object GoogleAuthHelper {
         auth: FirebaseAuth = FirebaseProvider.auth()
     ): Result<SignedInAccountSummary> {
         return try {
-            val webClientId = activityContext.getString(R.string.default_web_client_id).trim()
+            val resId = activityContext.resources.getIdentifier(
+                "default_web_client_id",
+                "string",
+                activityContext.packageName
+            )
+            val webClientId = if (resId != 0) activityContext.getString(resId).trim() else ""
             if (webClientId.isEmpty()) {
-                return Result.failure(IllegalStateException("Google Sign-In client ID is not configured."))
+                return Result.failure(
+                    IllegalStateException("Google Sign-In requires Firebase Web Client ID setup")
+                )
             }
 
             val credentialManager = CredentialManager.create(activityContext)
