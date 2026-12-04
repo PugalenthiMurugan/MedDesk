@@ -162,7 +162,7 @@ class DiaryViewModel(
     private val updateDownloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
 
     val cloudAndUpdateState: StateFlow<CloudAndUpdateUiState> = combine(
-        GoogleAuthHelper.observeAuthState(),
+        GoogleAuthHelper.observeAuthState(context = appContext),
         settingsRepository?.cloudSyncConfigFlow ?: MutableStateFlow(CloudSyncConfig()),
         isSigningInState,
         isSyncingState,

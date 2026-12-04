@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.util.Log
 import com.example.data.local.AppDatabase
 import com.example.data.preferences.SettingsRepository
 import com.example.data.remote.FirebaseProvider
@@ -51,19 +52,55 @@ class HospAdminApplication : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
+        installSafeGlobalExceptionHandler()
         super.onCreate()
         runCatching {
-            FirebaseProvider.crashlytics().isCrashlyticsCollectionEnabled = true
-            FirebaseProvider.firestore(this)
+            FirebaseProvider.init(this)
+            if (FirebaseProvider.isAvailable(this)) {
+                FirebaseProvider.crashlyticsOrNull(this)?.isCrashlyticsCollectionEnabled = true
+                FirebaseProvider.firestoreOrNull(this)
+            }
+        }.onFailure { err ->
+            Log.w(TAG, "Firebase initialization skipped; continuing offline with Room.", err)
         }
         container = AppContainer(this)
-        container.reminderScheduler.ensureNotificationChannel()
+        runCatching { container.reminderScheduler.ensureNotificationChannel() }
         appScope.launch {
             val syncConfig = runCatching {
                 container.settingsRepository.getCloudSyncConfig()
             }.getOrNull()
-            if (syncConfig != null && FirebaseProvider.auth().currentUser != null) {
-                CloudSyncWorker.schedulePeriodicSync(this@HospAdminApplication, syncConfig.autoSyncEnabled)
+            if (syncConfig != null && FirebaseProvider.authOrNull(this@HospAdminApplication)?.currentUser != null) {
+                runCatching {
+                    CloudSyncWorker.schedulePeriodicSync(this@HospAdminApplication, syncConfig.autoSyncEnabled)
+                }
+            }
+        }
+    }
+
+    private fun installSafeGlobalExceptionHandler() {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            if (isMissingFirebaseConfigError(throwable)) {
+                Log.w(TAG, "Suppressed missing Firebase/Crashlytics config exception on ${thread.name}", throwable)
+                return@setDefaultUncaughtExceptionHandler
+            }
+            runCatching {
+                FirebaseProvider.crashlyticsOrNull(this)?.recordException(throwable)
+            }
+            previousHandler?.uncaughtException(thread, throwable)
+        }
+    }
+
+    companion object {
+        private const val TAG = "HospAdminApplication"
+
+        fun isMissingFirebaseConfigError(throwable: Throwable): Boolean {
+            return generateSequence(throwable) { it.cause }.any { err ->
+                val msg = err.message.orEmpty()
+                msg.contains("FirebaseApp is not initialized", ignoreCase = true) ||
+                    msg.contains("Crashlytics build ID is missing", ignoreCase = true) ||
+                    msg.contains("Default FirebaseApp failed to initialize", ignoreCase = true) ||
+                    msg.contains("google_app_id", ignoreCase = true)
             }
         }
     }

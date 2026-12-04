@@ -389,7 +389,7 @@ class DiaryRepository(
     private suspend fun triggerBackgroundAutoSyncIfSignedIn() {
         val ctx = appContext ?: return
         runCatching {
-            if (FirebaseProvider.auth().currentUser != null &&
+            if (FirebaseProvider.authOrNull(ctx)?.currentUser != null &&
                 settingsRepository.getCloudSyncConfig().autoSyncEnabled
             ) {
                 CloudSyncWorker.enqueueImmediateSync(ctx)

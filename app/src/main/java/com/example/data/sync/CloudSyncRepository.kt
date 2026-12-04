@@ -43,8 +43,6 @@ class CloudSyncRepository(
     private val database: AppDatabase,
     private val settingsRepository: SettingsRepository,
     private val reminderScheduler: ReminderScheduler,
-    private val auth: FirebaseAuth = FirebaseProvider.auth(),
-    private val firestore: FirebaseFirestore = FirebaseProvider.firestore(context),
     private val onLocalDataMutated: () -> Unit = {}
 ) {
     private val taskDao = database.taskDao()
@@ -54,10 +52,12 @@ class CloudSyncRepository(
     private val subtaskDao = database.subtaskDao()
     private val quickNoteDao = database.quickNoteDao()
 
-    private fun requireUserId(): String? = auth.currentUser?.uid
-
     suspend fun syncNow(): Result<CloudSyncResult> = withContext(Dispatchers.IO) {
-        val uid = requireUserId()
+        val auth = FirebaseProvider.authOrNull(context)
+            ?: return@withContext Result.failure(IllegalStateException("Cloud sync requires Firebase configuration on this build."))
+        val firestore = FirebaseProvider.firestoreOrNull(context)
+            ?: return@withContext Result.failure(IllegalStateException("Cloud sync requires Firebase configuration on this build."))
+        val uid = auth.currentUser?.uid
             ?: return@withContext Result.failure(IllegalStateException("Sign in with Google to sync with cloud."))
 
         val userDoc = firestore.collection("users").document(uid)

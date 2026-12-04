@@ -93,6 +93,7 @@ import androidx.navigation.navArgument
 import com.example.data.local.ContactEntity
 import com.example.data.local.QuickNoteEntity
 import com.example.data.model.Workspace
+import com.example.data.remote.FirebaseProvider
 import com.example.data.repository.TaskUndoRecord
 import com.example.notifications.ReminderScheduler
 import com.example.security.BiometricAuthHelper
@@ -206,11 +207,12 @@ class MainActivity : FragmentActivity() {
         extractIncomingIntent(intent)
 
         val app = application as HospAdminApplication
+        runCatching { FirebaseProvider.init(app) }
         setContent {
             val viewModel: DiaryViewModel = viewModel(
                 factory = DiaryViewModel.Factory(
                     repository = app.container.diaryRepository,
-                    cloudSyncRepository = app.container.cloudSyncRepository,
+                    cloudSyncRepository = runCatching { app.container.cloudSyncRepository }.getOrNull(),
                     settingsRepository = app.container.settingsRepository,
                     appContext = app
                 )

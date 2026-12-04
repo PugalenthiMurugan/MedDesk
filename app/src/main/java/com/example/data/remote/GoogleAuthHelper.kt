@@ -30,14 +30,22 @@ data class SignedInAccountSummary(
 
 object GoogleAuthHelper {
 
-    fun observeAuthState(auth: FirebaseAuth = FirebaseProvider.auth()): Flow<SignedInAccountSummary?> =
+    fun observeAuthState(
+        context: Context? = null,
+        auth: FirebaseAuth? = FirebaseProvider.authOrNull(context)
+    ): Flow<SignedInAccountSummary?> =
         callbackFlow {
+            if (auth == null) {
+                trySend(null)
+                awaitClose { }
+                return@callbackFlow
+            }
             val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
                 trySend(firebaseAuth.currentUser?.toSummary())
             }
-            auth.addAuthStateListener(listener)
-            trySend(auth.currentUser?.toSummary())
-            awaitClose { auth.removeAuthStateListener(listener) }
+            runCatching { auth.addAuthStateListener(listener) }
+            trySend(runCatching { auth.currentUser?.toSummary() }.getOrNull())
+            awaitClose { runCatching { auth.removeAuthStateListener(listener) } }
         }
 
     fun FirebaseUser.toSummary(): SignedInAccountSummary = SignedInAccountSummary(
@@ -48,9 +56,14 @@ object GoogleAuthHelper {
 
     suspend fun signInWithGoogle(
         activityContext: Context,
-        auth: FirebaseAuth = FirebaseProvider.auth()
+        auth: FirebaseAuth? = FirebaseProvider.authOrNull(activityContext)
     ): Result<SignedInAccountSummary> {
         return try {
+            if (auth == null) {
+                return Result.failure(
+                    IllegalStateException("Google Sign-In requires Firebase setup on this build.")
+                )
+            }
             val resId = activityContext.resources.getIdentifier(
                 "default_web_client_id",
                 "string",
@@ -105,7 +118,7 @@ object GoogleAuthHelper {
 
     suspend fun signOut(
         context: Context,
-        auth: FirebaseAuth = FirebaseProvider.auth(),
+        auth: FirebaseAuth? = FirebaseProvider.authOrNull(context),
         onBeforeSignOut: suspend () -> Unit = {}
     ) {
         withContext(NonCancellable) {
@@ -114,7 +127,7 @@ object GoogleAuthHelper {
                 CredentialManager.create(context.applicationContext)
                     .clearCredentialState(ClearCredentialStateRequest())
             }
-            runCatching { auth.signOut() }
+            runCatching { auth?.signOut() }
         }
     }
 }

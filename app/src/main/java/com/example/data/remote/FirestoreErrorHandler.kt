@@ -2,7 +2,6 @@ package com.example.data.remote
 
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestoreException
 
 enum class OperationType {
@@ -30,9 +29,9 @@ object FirestoreErrorHandler {
         error: Throwable,
         operationType: OperationType,
         path: String?,
-        auth: FirebaseAuth = FirebaseProvider.auth()
+        auth: FirebaseAuth? = FirebaseProvider.authOrNull()
     ): FirestoreErrorInfo {
-        val currentUser = auth.currentUser
+        val currentUser = runCatching { auth?.currentUser }.getOrNull()
         val code = generateSequence(error) { it.cause }
             .filterIsInstance<FirebaseFirestoreException>()
             .firstOrNull()
@@ -52,7 +51,7 @@ object FirestoreErrorHandler {
             error
         )
         runCatching {
-            val crashlytics = FirebaseCrashlytics.getInstance()
+            val crashlytics = FirebaseProvider.crashlyticsOrNull() ?: return@runCatching
             crashlytics.setCustomKey("firestore_op", info.operationType.name)
             crashlytics.setCustomKey("firestore_path", info.path.orEmpty())
             crashlytics.setCustomKey("firestore_code", info.code.orEmpty())

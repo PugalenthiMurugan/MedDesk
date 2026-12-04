@@ -20,9 +20,9 @@ class CloudSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val auth = FirebaseProvider.auth()
-        if (auth.currentUser == null) {
-            // App stays 100% offline when user has not signed in
+        val auth = FirebaseProvider.authOrNull(applicationContext)
+        if (auth?.currentUser == null) {
+            // App stays 100% offline when user has not signed in or Firebase is unconfigured
             return Result.success()
         }
         val app = applicationContext as? HospAdminApplication ?: return Result.success()
@@ -40,7 +40,7 @@ class CloudSyncWorker(
 
         fun schedulePeriodicSync(context: Context, enabled: Boolean) {
             val workManager = WorkManager.getInstance(context.applicationContext)
-            if (!enabled || FirebaseProvider.auth().currentUser == null) {
+            if (!enabled || FirebaseProvider.authOrNull(context)?.currentUser == null) {
                 workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
                 return
             }
@@ -58,7 +58,7 @@ class CloudSyncWorker(
         }
 
         fun enqueueImmediateSync(context: Context) {
-            if (FirebaseProvider.auth().currentUser == null) return
+            if (FirebaseProvider.authOrNull(context)?.currentUser == null) return
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
