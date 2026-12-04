@@ -12,16 +12,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
       - name: Decode Release Keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/meddesk-release.jks
+
+      - name: Restore google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
 
       - name: Make Gradle executable
         run: chmod +x ./gradlew
@@ -48,14 +56,14 @@ jobs:
           REPO="${{ github.repository }}"
           NOTES="${RELEASE_NOTES:-Latest MedDesk stability and feature improvements.}"
           jq -n \
-            --argjson vc "${VERSION_CODE:-1}" \
+            --argjson vc "${VERSION_CODE:-2}" \
             --arg vn "${VERSION_NAME:-$TAG_NAME}" \
             --arg cl "$NOTES" \
             --arg url "https://github.com/${REPO}/releases/latest/download/app-release.apk" \
             '{versionCode: $vc, versionName: $vn, changelog: $cl, apkUrl: $url}' > version.json
 
       - name: Upload Signed APK & version.json to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             app/build/outputs/apk/release/app-release.apk
